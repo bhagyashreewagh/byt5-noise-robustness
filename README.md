@@ -58,7 +58,28 @@ T5 hits **91% clean accuracy** and degrades like this at 10% noise:
 
 T5 is weirdly robust to deleted spaces (1.5% drop even at 10% noise) but falls apart on character substitutions. The tokenizer seems to absorb boundary noise implicitly.
 
-ByT5 fine-tuning is still in progress. It needs significantly more steps than T5 to learn the same classification task, which itself says something about the compute cost of byte-level representations.
+### ByT5 Task Accuracy: Mode Collapse
+
+ByT5 completely failed to learn the classification task at 2000 training steps, the same budget T5 used to hit 91%. It mode-collapsed to always predicting "positive" regardless of input, giving 53% accuracy (which is just the base rate of positive examples in SST-2).
+
+I ran into two bugs along the way that made debugging harder:
+
+1. `max_new_tokens=5` was too short. ByT5 generates one byte per token, so "positive" needs 8 tokens. The model was generating "posit" which never matched the string check, giving 0% accuracy instead of the real result.
+2. `max_length=8` in the label tokenization was too tight. "positive" is 8 bytes + EOS = 9 tokens, so with truncation the model learned to output "positiv" (7 bytes) and then EOS, again failing the string match.
+
+After fixing both bugs, ByT5 still collapsed at 53%. The issue is genuine: ByT5 is 5x larger than T5 (299.6M vs 60.5M params) and processes roughly 4x more tokens per sentence (bytes vs subwords). At 2000 steps it simply hasn't seen enough signal to learn the distinction between positive and negative sentiment. My advisor raised this concern upfront ("might not be trained long enough") and the numbers confirm it.
+
+Both bug fixes are in the current `noise_classification.py`. The relevant parameters if you want to reproduce or push further:
+
+```python
+# label tokenization -- needs to be >= len("negative") + 1 for EOS
+tgt = tokenizer(label, max_length=16, ...)
+
+# generation -- ByT5 needs at least 9 tokens to spell "positive" + EOS
+out = model.generate(..., max_new_tokens=20)
+```
+
+ByT5 fine-tuning with more steps is ongoing. The representation similarity results above (which use the pretrained encoder directly, no fine-tuning) are complete and unaffected by this issue.
 
 ## Setup
 
