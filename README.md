@@ -7,8 +7,8 @@ The intuition is reasonable. T5 breaks words into subword tokens, so a typo like
 ## What I Tested
 
 Two models:
-- **T5-small** (60.5M params) — standard subword tokenizer
-- **ByT5-small** (299.6M params) — processes raw UTF-8 bytes, no tokenizer
+- **T5-small** (60.5M params), standard subword tokenizer
+- **ByT5-small** (299.6M params), processes raw UTF-8 bytes, no tokenizer
 
 Seven noise types at eight levels (0% to 50%):
 
@@ -23,8 +23,8 @@ Seven noise types at eight levels (0% to 50%):
 | `word_split` | inserts spaces inside words, splitting them |
 
 Two measurements:
-1. **Representation similarity** — cosine similarity between clean and noisy encoder hidden states, measured per layer (so I can see *where* in the network noise causes damage)
-2. **Task accuracy** — both models fine-tuned on SST-2 sentiment classification, then evaluated under noise
+1. **Representation similarity**: cosine similarity between clean and noisy encoder hidden states, measured per layer (so I can see where in the network noise causes damage)
+2. **Task accuracy**: both models fine-tuned on SST-2 sentiment classification, then evaluated under noise
 
 ## Results
 
@@ -41,7 +41,7 @@ At 20% noise, mean similarity in the last few layers:
 | `boundary_del` | **0.988** | **0.984** |
 | `word_split` | **0.980** | **0.964** |
 
-ByT5's representations are significantly more stable than T5's under character-level noise. But both models react almost the same to boundary noise (deleting/inserting spaces). That last part was surprising to me — I expected boundary noise to hurt ByT5 much more since it relies on spaces to implicitly detect word structure.
+ByT5's representations are significantly more stable than T5's under character-level noise. But both models react almost the same to boundary noise (deleting/inserting spaces). That last part was surprising to me. I expected boundary noise to hurt ByT5 much more since it relies on spaces to implicitly detect word structure.
 
 ### Task Accuracy (T5 fine-tuned on SST-2)
 
@@ -58,7 +58,7 @@ T5 hits **91% clean accuracy** and degrades like this at 10% noise:
 
 T5 is weirdly robust to deleted spaces (1.5% drop even at 10% noise) but falls apart on character substitutions. The tokenizer seems to absorb boundary noise implicitly.
 
-ByT5 fine-tuning is still in progress — it needs significantly more steps than T5 to learn the same classification task, which itself says something about the compute cost of byte-level representations.
+ByT5 fine-tuning is still in progress. It needs significantly more steps than T5 to learn the same classification task, which itself says something about the compute cost of byte-level representations.
 
 ## Setup
 
