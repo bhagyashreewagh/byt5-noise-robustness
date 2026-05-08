@@ -1,0 +1,14 @@
+name: byt5-noise
+channels:
+  - pytorch
+  - nvidia
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+    - torch>=2.1.0
+    - transformers>=4.38.0
+    - sentencepiece>=0.1.99
+    - datasets>=2.18.0
+    - numpy>=1.24.0
